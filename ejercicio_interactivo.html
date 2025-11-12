@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuestionario Interactivo: 20 Preguntas</title>
+    <!-- Carga de Tailwind CSS para un diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4f46e5',
+                        'success': '#10b981',
+                        'danger': '#ef4444',
+                        'warning': '#f59e0b',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para la estética del cuestionario */
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+        }
+        .quiz-container {
+            max-width: 800px;
+        }
+        .card {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        .message-box {
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .btn-check {
+            transition: background-color 0.15s, transform 0.1s;
+        }
+        .btn-check:hover {
+            background-color: #4338ca;
+            transform: scale(1.02);
+        }
+        .footer-fixed {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+        }
+        .reveal-button {
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        .reveal-button:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="quiz-container mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-extrabold text-primary">Cuestionario: La Familia (20 Preguntas)</h1>
+            <p class="text-gray-600 mt-2">Pon a prueba tu comprensión de lectura y gramática con base en el documento.</p>
+        </header>
+
+        <!-- Sección de Entrada de Nombre y Puntuación -->
+        <div class="bg-white p-6 rounded-xl mb-8 shadow-lg border border-gray-100 sticky top-0 z-50">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="w-full sm:w-1/2">
+                    <label for="student-name" class="block text-sm font-medium text-gray-700">Tu Nombre:</label>
+                    <input type="text" id="student-name" placeholder="Escribe tu nombre aquí"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-primary focus:ring-primary" oninput="saveName()">
+                </div>
+                <div class="w-full sm:w-1/2 flex justify-end">
+                    <div class="text-right p-3 bg-gray-50 rounded-lg border border-gray-200 w-full sm:w-auto">
+                        <p class="text-sm font-medium text-gray-500">Tu Nota (sobre 20):</p>
+                        <p id="score-display" class="text-2xl font-bold text-success mt-1">0 / 20</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenedor del Cuestionario -->
+        <div id="quiz-content" class="space-y-8 pb-32">
+            <!-- Las preguntas se inyectarán aquí por JavaScript -->
+        </div>
+
+        <!-- Modal de Resultado Final -->
+        <div id="final-result-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-[999]">
+            <div class="bg-white p-8 rounded-xl card max-w-md w-full text-center">
+                <h2 class="text-3xl font-bold text-primary mb-4">¡Cuestionario Terminado!</h2>
+                <p class="text-xl text-gray-700 mb-4">Gracias por participar, <span id="final-name" class="font-semibold text-primary"></span>.</p>
+                <p class="text-2xl font-bold mb-6">Tu Nota Final es: <span id="final-score" class="text-success text-4xl"></span> / 20</p>
+
+                <p id="encouragement-message" class="text-lg text-gray-600 mb-6"></p>
+
+                <button onclick="revealAllAnswers()"
+                        class="reveal-button w-full px-4 py-3 bg-warning text-white font-semibold rounded-lg shadow-md hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-warning focus:ring-offset-2">
+                    Mostrar Todas las Respuestas Correctas
+                </button>
+                <p class="text-sm text-gray-500 mt-4">Las respuestas se mostrarán debajo de cada pregunta.</p>
+            </div>
+        </div>
+
+        <!-- Mensaje de Carga/Error/Finalización (Footer Fijo) -->
+        <footer id="footer-message" class="footer-fixed bg-white p-4 border-t border-gray-200 text-center shadow-2xl">
+            <p class="text-gray-500">Progreso: <span id="progress-text">0 de 20 preguntas respondidas.</span></p>
+        </footer>
+
+    </div>
+
+    <script>
+        // Array de 20 preguntas y respuestas, incluyendo la página de origen.
+        const quizData = [
+            // PAGE 1: Conversation and comprehension (8 Questions)
+            { page: 1, type: 'mcq', question: '1. Where was the picture taken?', options: ['A) In Spain', 'B) In Italy', 'C) In Australia'], answer: 'B) In Italy' },
+            { page: 1, type: 'mcq', question: '2. Who is standing next to Ben in the picture?', options: ['A) His cousin Emma', 'B) His brother Mark', 'C) His father'], answer: 'B) His brother Mark' },
+            { page: 1, type: 'mcq', question: '3. How often does Ben visit his cousin Emma?', options: ['A) Once every two years', 'B) Every summer', 'C) Three times a year'], answer: 'A) Once every two years' },
+            { page: 1, type: 'mcq', question: "4. What does Sarah say about Ben's mom?", options: ['A) She looks tired', 'B) She looks serious', 'C) She looks happy'], answer: 'C) She looks happy' },
+            { page: 1, type: 'fill', question: '5. The picture was taken last ____ in Italy.', correctInput: 'summer', hint: 'Estación del año.' },
+            { page: 1, type: 'fill', question: '6. Ben’s parents are standing in ____ of him and Mark.', correctInput: 'front', hint: 'Preposición de lugar.' },
+            { page: 1, type: 'fill', question: "7. Ben's mother was happy because it was her first time in ____.", correctInput: 'Europe', hint: 'Continente.' },
+            { page: 1, type: 'fill', question: "8. Emma, Ben's cousin, lives in ____.", correctInput: 'Rome', hint: 'Ciudad capital.' },
+
+            // PAGE 2: Grammar - Verb completion (Present Simple) (7 Questions)
+            { page: 2, type: 'fill', question: '9. This ____ my family.', correctInput: 'is', hint: 'Verbo TO BE en Presente para "This" (singular)' },
+            { page: 2, type: 'fill', question: '10. We ____ in a park.', correctInput: 'are', hint: 'Verbo TO BE en Presente para "We"' },
+            { page: 2, type: 'fill', question: '11. My father ____ my little sister on his shoulders. (Verb: HAVE)', correctInput: 'has', hint: 'Verbo HABER/TENER para "My father" (3ra persona singular)' },
+            { page: 2, type: 'fill', question: '12. My mother ____ next to him. (Verb: BE)', correctInput: 'is', hint: 'Verbo TO BE en Presente para "My mother"' },
+            { page: 2, type: 'fill', question: '13. I ____ on my mom\'s back. (Verb: AM)', correctInput: 'am', hint: 'Verbo TO BE en Presente para "I"' },
+            { page: 2, type: 'fill', question: '14. The trees ____ behind. (Verb: BE)', correctInput: 'are', hint: 'Verbo TO BE en Presente para "The trees" (plural)' },
+            { page: 2, type: 'fill', question: '15. They ____ happy and I love ____. (Verbs: BE / THEM)', correctInput: 'are them', hint: 'Dos palabras: Verbo TO BE y Pronombre Objeto.' },
+
+            // PAGE 3: Reading comprehension - Pronoun reference / Details (5 Questions)
+            { page: 3, type: 'mcq', question: '16. In the sentence "My son and my daughter sit next to **them**," who does **them** refer to?', options: ['A) My children', 'B) My wife and me', 'C) My parents'], answer: 'C) My parents' },
+            { page: 3, type: 'mcq', question: '17. In the sentence "My wife smiles at **them**," who does **them** refer to?', options: ['A) My parents', 'B) My children', 'C) My son and my daughter'], answer: 'A) My parents' },
+            { page: 3, type: 'mcq', question: '18. In the sentence "I sit on the left side of **her**," who does **her** refer to?', options: ['A) My daughter', 'B) My wife', 'C) My mother'], answer: 'B) My wife' },
+            { page: 3, type: 'mcq', question: '19. According to the text, where do they have lunch together every weekend?', options: ['A) At home', 'B) At a restaurant', 'C) At the park'], answer: 'B) At a restaurant' },
+            { page: 3, type: 'mcq', question: '20. What object is mentioned to be on the chair behind the daughter?', options: ['A) A dog', 'B) A lamp', 'C) A cat'], answer: 'C) A cat' }
+        ];
+
+        // Estado del cuestionario
+        const quizState = quizData.map((q, index) => ({
+            ...q,
+            id: index,
+            isCorrect: false,
+            attemptsLeft: 2,
+            isAnswered: false,
+            userAnswer: '',
+        }));
+
+        let score = 0;
+        let isFinished = false;
+
+        // Función para guardar el nombre en localStorage (persistencia básica)
+        function saveName() {
+            const name = document.getElementById('student-name').value;
+            localStorage.setItem('studentName', name);
+            // También se actualiza el nombre en el modal final si el usuario lo cambia antes de terminar
+            if(isFinished) {
+                document.getElementById('final-name').textContent = name || 'Estudiante';
+            }
+        }
+
+        // Inicializar el cuestionario y cargar nombre
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedName = localStorage.getItem('studentName');
+            if (savedName) {
+                document.getElementById('student-name').value = savedName;
+            }
+            renderQuiz();
+            updateProgress();
+        });
+
+        // Genera el HTML para cada pregunta
+        function renderQuiz() {
+            const quizContent = document.getElementById('quiz-content');
+            quizContent.innerHTML = quizState.map(item => `
+                <div id="q-${item.id}" class="card bg-white p-6 rounded-xl border border-gray-200">
+                    <div class="flex justify-between items-start mb-3">
+                         <h3 class="text-lg font-semibold text-gray-800">${item.question}</h3>
+                         <span class="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-1 rounded-full">Pág. ${item.page}</span>
+                    </div>
+
+                    ${renderQuestionType(item)}
+
+                    <div id="feedback-${item.id}" class="mt-4 message-box hidden"></div>
+                    <div id="correct-answer-${item.id}" class="mt-4 hidden p-3 bg-green-50 text-green-700 rounded-lg font-medium border-l-4 border-green-500">
+                        La respuesta correcta es: ${item.type === 'mcq' ? item.answer : item.correctInput}
+                    </div>
+
+                </div>
+            `).join('');
+        }
+
+        // Genera el HTML específico para MCQ o Fill-in
+        function renderQuestionType(item) {
+            if (item.type === 'mcq') {
+                return `
+                    <div class="space-y-2">
+                        ${item.options.map(option => `
+                            <label class="block cursor-pointer hover:bg-gray-50 p-2 rounded-md transition duration-150 ease-in-out">
+                                <input type="radio" name="answer-${item.id}" value="${option}" class="text-primary focus:ring-primary mr-2"
+                                       ${item.isAnswered ? 'disabled' : ''}>
+                                ${option}
+                            </label>
+                        `).join('')}
+                    </div>
+                    <button onclick="checkAnswer(${item.id})" id="btn-${item.id}"
+                            class="btn-check mt-4 px-4 py-2 bg-primary text-white font-semibold rounded-lg shadow-md ${item.isAnswered ? 'opacity-50 cursor-not-allowed' : ''}"
+                            ${item.isAnswered ? 'disabled' : ''}>
+                        Verificar
+                    </button>
+                `;
+            } else if (item.type === 'fill') {
+                return `
+                    <div class="flex flex-col sm:flex-row items-end gap-2">
+                        <input type="text" id="input-${item.id}" placeholder="Escribe tu respuesta aquí"
+                               class="w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-primary focus:ring-primary"
+                               ${item.isAnswered ? 'disabled' : ''} value="${item.userAnswer}">
+                        <button onclick="checkAnswer(${item.id})" id="btn-${item.id}"
+                                class="btn-check px-4 py-2 bg-primary text-white font-semibold rounded-lg shadow-md w-full sm:w-auto mt-2 sm:mt-0 ${item.isAnswered ? 'opacity-50 cursor-not-allowed' : ''}"
+                                ${item.isAnswered ? 'disabled' : ''}>
+                            Verificar
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">Pista: ${item.hint}</p>
+                `;
+            }
+            return '';
+        }
+
+        // Actualiza el texto de progreso y el display de nota
+        function updateProgress() {
+            const answeredCount = quizState.filter(q => q.isAnswered).length;
+            const totalCount = quizData.length;
+            document.getElementById('progress-text').textContent = `${answeredCount} de ${totalCount} preguntas respondidas.`;
+            document.getElementById('score-display').textContent = `${score} / 20`; // Puntuación sobre 20 (1 punto por pregunta)
+
+            if (answeredCount === totalCount && !isFinished) {
+                isFinished = true;
+                showFinalResultModal();
+            }
+        }
+
+        // Muestra el modal de resultados finales
+        function showFinalResultModal() {
+            const finalScoreElement = document.getElementById('final-score');
+            const totalQuestions = quizData.length; // 20 preguntas
+            const maxScore = totalQuestions; // 20 puntos
+            const finalScore = score;
+
+            document.getElementById('final-name').textContent = document.getElementById('student-name').value || 'Estudiante';
+            finalScoreElement.textContent = finalScore;
+
+            let message;
+            finalScoreElement.classList.remove('text-success', 'text-warning', 'text-danger');
+
+            if (finalScore === maxScore) {
+                message = "¡Felicidades! Tienes una puntuación perfecta. ¡Excelente trabajo!";
+                finalScoreElement.classList.add('text-success');
+            } else if (finalScore >= maxScore * 0.7) {
+                message = "¡Muy bien! Has demostrado un gran conocimiento. ¡Sigue así!";
+                finalScoreElement.classList.add('text-warning');
+            } else {
+                message = "Buen intento. Repasa las páginas para mejorar tu comprensión.";
+                finalScoreElement.classList.add('text-danger');
+            }
+
+            document.getElementById('encouragement-message').textContent = message;
+            document.getElementById('final-result-modal').classList.remove('hidden');
+        }
+
+        // Función para verificar la respuesta del estudiante
+        function checkAnswer(id) {
+            const item = quizState[id];
+            // Si ya fue contestada y fallada en el intento 2, no se chequea de nuevo.
+            if (item.isAnswered && !item.isCorrect) return;
+
+            const feedbackElement = document.getElementById(`feedback-${id}`);
+            const questionCard = document.getElementById(`q-${id}`);
+            const checkButton = document.getElementById(`btn-${id}`);
+            let userAnswer = '';
+            let isCorrect = false;
+
+            // 1. Obtener la respuesta del usuario
+            if (item.type === 'mcq') {
+                const selected = document.querySelector(`input[name="answer-${id}"]:checked`);
+                if (!selected) {
+                    showFeedback(feedbackElement, 'Por favor, selecciona una opción.', 'warning');
+                    return;
+                }
+                userAnswer = selected.value;
+                isCorrect = (userAnswer === item.answer);
+            } else if (item.type === 'fill') {
+                const inputElement = document.getElementById(`input-${id}`);
+                userAnswer = inputElement.value.trim();
+                // Normalización para Fill-in: ambas a minúsculas y quitar espacios extra
+                const normalizedUserAnswer = userAnswer.toLowerCase().replace(/\s+/g, ' ');
+                const normalizedCorrectAnswer = item.correctInput.toLowerCase().replace(/\s+/g, ' ');
+                isCorrect = (normalizedUserAnswer === normalizedCorrectAnswer);
+
+                // Manejo de la respuesta compuesta "are them" para la pregunta 15
+                if (item.id === 14) {
+                    const parts = normalizedUserAnswer.split(' ');
+                    if (parts.length === 2 && parts[0] === 'are' && parts[1] === 'them') {
+                        isCorrect = true;
+                    } else {
+                        isCorrect = false;
+                    }
+                }
+            }
+
+            item.userAnswer = userAnswer;
+
+            // 2. Lógica de Acierto
+            if (isCorrect) {
+                if (!item.isAnswered) { // Solo si es el primer acierto
+                    score++;
+                }
+                item.isCorrect = true;
+                item.isAnswered = true;
+                showFeedback(feedbackElement, '¡Respuesta Correcta! Excelente.', 'success');
+                questionCard.classList.remove('border-danger', 'border-gray-200');
+                questionCard.classList.add('border-success');
+                disableQuestion(id, checkButton);
+                document.getElementById(`correct-answer-${id}`).classList.remove('hidden'); // Revelar respuesta correcta SOLO AQUI
+            } else {
+                // 3. Lógica de Error
+                item.attemptsLeft--;
+
+                if (item.attemptsLeft > 0) {
+                    // Queda 1 intento
+                    showFeedback(feedbackElement, `Respuesta Incorrecta. Te queda ${item.attemptsLeft} intento.`, 'danger');
+                    questionCard.classList.remove('border-success', 'border-gray-200');
+                    questionCard.classList.add('border-danger');
+                } else {
+                    // No quedan intentos - NO se revela la respuesta
+                    item.isAnswered = true; // Marca como respondida (pero incorrecta)
+                    item.isCorrect = false;
+                    showFeedback(feedbackElement, 'Respuesta Incorrecta. Has agotado tus intentos. Sigue con la siguiente pregunta.', 'danger');
+                    disableQuestion(id, checkButton);
+                    // IMPORTANTE: NO se revela document.getElementById(`correct-answer-${id}`).classList.remove('hidden');
+                }
+            }
+
+            updateProgress();
+        }
+
+        // Muestra el mensaje de feedback
+        function showFeedback(element, message, type) {
+            const colorMap = {
+                'success': 'bg-green-100 text-green-800 border-green-500',
+                'danger': 'bg-red-100 text-red-800 border-red-500',
+                'warning': 'bg-yellow-100 text-yellow-800 border-yellow-500',
+            };
+            element.className = `mt-4 message-box p-3 rounded-lg font-medium border-l-4 ${colorMap[type]}`;
+            element.textContent = message;
+            element.classList.remove('hidden');
+        }
+
+        // Deshabilita la pregunta después de agotarse los intentos o acertar
+        function disableQuestion(id, button) {
+            button.disabled = true;
+            button.classList.add('opacity-50', 'cursor-not-allowed');
+
+            if (quizState[id].type === 'mcq') {
+                document.querySelectorAll(`input[name="answer-${id}"]`).forEach(radio => {
+                    radio.disabled = true;
+                    // Marcar la respuesta del usuario para referencia
+                    if (radio.value === quizState[id].userAnswer) {
+                        radio.checked = true;
+                    }
+                });
+            } else if (quizState[id].type === 'fill') {
+                document.getElementById(`input-${id}`).disabled = true;
+            }
+        }
+
+        // Revela TODAS las respuestas correctas al final (solo si el estudiante lo pide)
+        function revealAllAnswers() {
+            document.getElementById('final-result-modal').classList.add('hidden');
+            quizState.forEach(item => {
+                const feedbackElement = document.getElementById(`feedback-${item.id}`);
+                const questionCard = document.getElementById(`q-${item.id}`);
+                const answerElement = document.getElementById(`correct-answer-${item.id}`);
+                const checkButton = document.getElementById(`btn-${item.id}`);
+
+                // 1. Mostrar la respuesta correcta (ahora sí, se fuerzan todas a ser visibles)
+                answerElement.classList.remove('hidden');
+
+                // 2. Asegurar que la tarjeta esté marcada (verde si acertó, rojo si falló/no respondió)
+                if (item.isCorrect) {
+                    questionCard.classList.remove('border-danger', 'border-gray-200');
+                    questionCard.classList.add('border-success');
+                } else {
+                    questionCard.classList.remove('border-success', 'border-gray-200');
+                    questionCard.classList.add('border-danger');
+                    // Mostrar un mensaje si se revela después de fallar
+                    if(item.isAnswered) {
+                        showFeedback(feedbackElement, 'Respuesta incorrecta. La correcta ha sido revelada.', 'danger');
+                    }
+                }
+
+                // 3. Deshabilitar si no lo estaba ya
+                if (!item.isAnswered) {
+                    // Si no estaba respondida, la deshabilita
+                    disableQuestion(item.id, checkButton);
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+
+</body>
+</html>
